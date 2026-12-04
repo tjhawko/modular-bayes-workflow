@@ -14,14 +14,15 @@ generic Bayesian workflow guidance leaves out for that structure:
   index, or by multiple imputation for fitted downstream modules. Guidance on
   when to cut feedback.
 - **Modular checks.** Per-module SBC and predictive checks, a component
-  calibration table that exposes cancelling errors, and pipeline SBC read
-  against per-module SBC, all before end-to-end scores.
+  calibration table that exposes cancelling and shared errors, and pipeline
+  SBC read against per-module SBC and a reference cut computation, all before
+  end-to-end scores.
 - **Temporal backtests over few groups.** One group per forecast origin,
   burn-in groups, date-filtered inputs, core and tails reported separately,
   backtests as a floor against overconfidence.
-- **Corrections and fallbacks.** A scale fitted to past misses is an interim
-  correction with a named cause; missing inputs raise; unavoidable fallbacks
-  are recorded in a run manifest.
+- **Corrections and fallbacks.** A scale fitted to residuals of the composed
+  output is an interim correction with a named cause and its own uncertainty;
+  missing inputs raise; unavoidable fallbacks are recorded in a run manifest.
 - **Documentation.** An assumptions register generated from code, a run
   manifest, and a workflow log.
 
@@ -87,7 +88,8 @@ The methods come from the literature cited in `SKILL.md` and each reference:
 Gelman et al. (2020) on Bayesian workflow; Talts et al. (2018) and Modrák et
 al. (2025) on simulation-based calibration; Säilynoja et al. (2022) on ECDF
 bands; Plummer (2015) and Jacob et al. (2017) on cuts and modular inference;
-Vehtari et al. (2021) on R-hat and ESS.
+Vehtari et al. (2021) on R-hat and ESS; Sobol' (2001) on variance
+decomposition; Vovk et al. (2005) and Gneiting et al. (2005) on recalibration.
 
 ## Attribution
 

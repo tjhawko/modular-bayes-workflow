@@ -73,6 +73,11 @@ Prefer removing or replacing a mis-specified quantity over adding a new
 mechanism to offset it. A judgement value that has enough past groups behind it
 becomes measured; move it.
 
+A measured spread enters the claim with its estimation uncertainty: a
+posterior over the standard deviation, or a predictive t with G − 1 degrees of
+freedom when it is estimated from G groups. A plug-in estimate from few groups
+makes early claims too narrow.
+
 Priors are quantities too. A prior elicited from a source is cited; one chosen
 by hand is judgement. See `prior-elicitation` for elicitation itself.
 
@@ -124,8 +129,8 @@ the joint structure.
 **Fitted downstream.** The downstream module is fitted on data that include
 upstream outputs. Fit it once per upstream draw for a subset of `M` upstream
 draws, then pool the downstream draws across fits. This is the multiple
-imputation pattern (Rubin 1987) and the nested-sampling approximation to the
-cut distribution described by Plummer (2015). Each inner fit must pass its own
+imputation pattern (Rubin 1987), and the multiple-imputation / two-stage nested
+MCMC approximation to the cut distribution described by Plummer (2015). Each inner fit must pass its own
 diagnostics. Choose `M` by checking that the pooled downstream quantiles are
 stable when `M` doubles; record `M` in the run manifest.
 
@@ -133,8 +138,10 @@ Pitfalls:
 
 - Plugging in upstream posterior means drops upstream variance. Pipeline SBC
   shows this as ranks piled at both ends (posterior too narrow).
-- Different draw counts across modules. Resample with replacement to a common
-  count, record that it happened, and keep the pairing fixed thereafter.
+- Different draw counts across modules. Run every module at the same draw
+  count, or thin the longer arrays to the shortest. Resampling with replacement
+  duplicates draws and understates Monte Carlo error; if it cannot be avoided,
+  record it in the run manifest. Keep the pairing fixed thereafter.
 - Shared random generator state. Spawn independent child generators per module
   (`np.random.SeedSequence.spawn`) so a change in one module's draw count does
   not change another's draws.
@@ -158,9 +165,12 @@ upstream parameters. Cutting discards it. The effect on downstream uncertainty
 has no fixed sign: check it on simulated data, comparing cut and joint fits
 where the joint is feasible.
 
-A cut distribution is not a Bayesian posterior. SBC of the composed pipeline
-is therefore not guaranteed uniform even with correct code. See
-modular-checks.md for how to read pipeline SBC under a cut.
+A cut distribution is not a Bayesian posterior of the joint model. Pipeline
+SBC ranks for downstream quantities are therefore not guaranteed uniform, and
+uniform ranks do not show that nothing was lost. Upstream ranks stay uniform
+under a cut. Test the propagation code against a reference cut computation,
+and measure information lost by cutting as width against the joint fit. See
+modular-checks.md.
 
 ## Modules outside PyMC
 
@@ -170,10 +180,13 @@ The contract is library-free.
   them with ArviZ after conversion (`arviz-diagnostics`). SBC follows the same
   procedure.
 - **NumPy simulators and closed-form estimators.** `measure` returns point
-  estimates with their sampling uncertainty, or a bootstrap over groups. State
-  which in the register. A point estimate with no uncertainty is a modelling
-  choice; record its basis as judgement until a check shows its uncertainty is
-  negligible against the claim's spread.
+  estimates with their sampling uncertainty (asymptotic, bootstrap or t
+  intervals). State which in the register. A group bootstrap with fewer than
+  about 20 groups undercovers; prefer a hierarchical posterior or t intervals.
+  Check the stated uncertainty with a coverage simulation (modular-checks.md).
+  A point estimate with no uncertainty is a modelling choice; record its basis
+  as judgement until a check shows its uncertainty is negligible against the
+  claim's spread.
 - **Mixed pipelines.** Convert draws at module boundaries into one array
   convention (sample dimension first, named unit dimension). Check alignment by
   unit identifiers. Equal lengths do not prove alignment.

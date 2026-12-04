@@ -11,8 +11,8 @@ The order:
    quantity on held-out groups?
 3. Component calibration table: do module errors cancel, inflate, or share a
    group-level term?
-4. Pipeline SBC compared with per-module SBC: does composition preserve
-   calibration?
+4. Pipeline SBC compared with per-module SBC and a reference cut
+   computation: does the propagation code compute what it claims?
 5. End-to-end temporal backtest (temporal-backtests.md).
 
 ## Contents
@@ -37,16 +37,20 @@ Modular specifics:
   replicate, simulate the upstream outputs, then fit the module with those
   values fixed. This isolates the module. Ranks should be uniform if the
   module's code and inference are correct.
-- **Simulate the shared group-level effects from the joint model's prior**
-  when the module takes them as inputs, so replicates have the group structure
-  the module will meet.
+- **Draw inferred parameters from the module's own prior.** SBC uniformity
+  holds only when the generating parameters come from the prior the module
+  fits with. Fixed inputs (upstream outputs, covariates, shared group-level
+  effects the module conditions on) can come from any distribution; drawing
+  them from the joint group-level model keeps replicates realistic.
 - **Use the module's own simulator for data, plus an independent
   implementation where practical.** A shared bug in simulator and likelihood
   passes SBC.
-- **Non-MCMC modules.** For a closed-form or bootstrap estimator, rank the
-  generating value among the module's stated uncertainty draws. The same
-  uniformity test applies; non-uniform ranks mean the stated uncertainty is
-  wrong.
+- **Non-MCMC modules.** For a closed-form, bootstrap or asymptotic estimator,
+  the same procedure is a coverage simulation: draw the generating θ over the
+  plausible range, simulate, and check that the stated uncertainty covers θ at
+  the nominal rates. Without a prior there is no exact SBC uniformity to test.
+  A group bootstrap with fewer than about 20 groups undercovers; prefer a
+  hierarchical posterior or t intervals there.
 
 Judge rank ECDFs against the simultaneous band of Säilynoja et al. (2022). The
 shape names the fault: ranks piled at both ends mean a posterior too narrow; a
@@ -66,6 +70,12 @@ that quantity, on groups the module did not see.
 - Record each comparison with `check`: one row per unit, with group, z, PIT and
   interval flags. These rows feed the component table.
 
+**Attribute inherited error.** Score each downstream module twice: once with
+upstream inputs at their realised values (oracle inputs, where the upstream
+quantity is observed), and once with propagated upstream draws as in
+production. The oracle score measures the module itself. The difference
+between the two measures the error it inherits from upstream.
+
 A latent module with no realised quantity of its own gets SBC only. Its
 predictive check happens through the nearest downstream module that observes
 it; record that dependency in the register.
@@ -77,100 +87,180 @@ errors that cancel in the composed output.
 
 | Column | Definition | Calibrated value | What a departure means |
 |---|---|---|---|
-| `z_var` | Variance of z = (realised − claimed mean) / claimed sd | 1 | Above 1: claim too narrow. Below 1: too wide |
-| `median_abs_z` | Median of \|z\| | 0.674 (standard normal upper quartile) | Core too narrow or too wide, separately from the tails |
+| `mean_z` | Mean of z = (realised − claimed mean) / claimed sd | 0 | Bias in the claimed mean |
+| `mean_z2` | Mean of z² | 1 | Above 1: claim too narrow or biased. Below 1: too wide |
+| `z_var` | Centred variance of z | 1 | As `mean_z2` with bias removed. Biased down by about ρ/G under clustering (G groups) |
+| `inside_50%` | Share of PITs inside the central 50% interval | 0.50 | Core too wide (above) or too narrow (below). Valid for any claim family |
+| `median_abs_z` | Median of \|z\| | 0.674 for a Gaussian claim (standard normal upper quartile) | As `inside_50%`, for Gaussian claims only |
 | `outside_80%`, `outside_95%` | Share of PITs outside the central interval | 0.20, 0.05 | Tails too thin (above) or too heavy (below) |
-| `ms_ratio` | Mean squared error over mean claimed variance | 1 | As `z_var`, weighted towards high-variance units |
-| `group_shared` | Within-group correlation of z | 0 | A group-level term missing from the claim, or double-counted |
-| `var_share` | Share of the composed output's predictive variance from this module | — | Which modules matter; a large share with a bad row is the first fix |
+| `ms_ratio` | Mean squared error over mean claimed variance | 1 | As `mean_z2`, weighted towards high-variance units |
+| `group_shared` | Within-group correlation of z (one-way ANOVA ICC) | `implied_shared` | See below |
+| `implied_shared` | Mean of claimed group-level variance over claimed total variance | — | The correlation the claim itself implies |
+| `var_share` | Heuristic share of the composed output's variance from this module | — | Which modules matter; see below |
 
-`z_var` and `ms_ratio` differ when the claim's errors depend on the claimed
+Report each row with its units, its groups, and a group-bootstrap interval for
+every column.
+
+`mean_z2` and `ms_ratio` differ when the claim's errors depend on the claimed
 scale: `ms_ratio` is dominated by the units with the widest claims.
 
-**Cancelling errors** show up as one module with `z_var` above 1 and another
+**Cancelling errors** show up as one module with `mean_z2` above 1 and another
 below 1 while the composed output looks calibrated. That composed result is an
 accident of the current mix of units and will fail when the mix changes. Fix
 both modules.
 
-**Group-shared term.** If z for units in a group are equicorrelated with
-correlation ρ and unit variance, the group mean of z has expected square
-ρ + (1 − ρ)/n_g. The estimator below inverts that. A positive ρ means the
-module omits a shared group-level effect; fit it in the joint group-level
-model (module-contract.md). A positive ρ also means the effective sample size
-for every other column is close to the number of groups.
+**Cross-module correlation.** Correlate the group means of z between modules,
+over the groups they share. A positive correlation means two modules miss in
+the same direction in the same groups, a shared effect that the joint
+group-level model should own. A negative one is a cancelling error at group
+level. With G groups, a correlation has a standard error of roughly
+1/√(G − 1), so read only large values.
 
-**Variance share.** Rerun the composition with module m's draws replaced by
-their per-unit mean. Then share_m = 1 − Var_frozen / Var_full for the composed
-output. Shares need not sum to 1 when modules interact.
+**Group-shared term.** A claim that correctly includes a shared group-level
+effect with variance τ² over unit variance σ² still produces within-group z
+correlation τ²/(τ² + σ²). Compare `group_shared` with `implied_shared`, the
+value the claim itself implies. A group-level term missing from the claim
+shows as `mean_z2` above 1 together with `group_shared` above
+`implied_shared`. A double-counted term shows as `mean_z2` below 1 with
+`group_shared` below `implied_shared`. Fit the term in the joint group-level
+model (module-contract.md).
 
-Tested: this function was run on simulated records (output below).
+The estimator is the one-way ANOVA intraclass correlation,
+(MSB − MSW) / (MSB + (n₀ − 1)·MSW), with n₀ the adjusted mean group size. It
+is invariant to the scale and the common bias of z. Its standard deviation is
+roughly ρ√(2/G), so with few groups only large differences from
+`implied_shared` mean anything. An estimator built from the mean of squared
+group means instead reads a scale error as a group term: for pairs of
+independent z with scale s = 1.3, it returns 0.69 in expectation where the true
+correlation is 0.
+
+**Variance share.** Rerunning the composition with module m's draws frozen at
+their per-unit mean gives share_m = 1 − Var_frozen / Var_full. This is a
+heuristic. It is not a variance decomposition and can be negative when modules
+interact. For a decomposition, compute Sobol first-order and total indices
+(Sobol' 2001) by nested simulation: outer draws of module m, inner draws of the
+rest. Treat jointly drawn inputs, such as the shared group-level effects, as
+one input; Sobol indices assume independent inputs.
+
+Tested: these functions were run on simulated records (output below).
 
 ```python
 import numpy as np
 import pandas as pd
 
 
-def component_table(records: pd.DataFrame, intervals=(0.80, 0.95)) -> pd.DataFrame:
-    """One row per module.
+def anova_icc(z: pd.Series, group: pd.Series) -> float:
+    """One-way ANOVA intraclass correlation: (MSB - MSW) / (MSB + (n0 - 1) MSW)."""
+    g = z.groupby(group)
+    n_g, means = g.size(), g.mean()
+    N, G = len(z), len(n_g)
+    msb = (n_g * (means - z.mean()) ** 2).sum() / (G - 1)
+    msw = ((z - group.map(means)) ** 2).sum() / (N - G)
+    n0 = (N - (n_g ** 2).sum() / N) / (G - 1)
+    return (msb - msw) / (msb + (n0 - 1) * msw)
 
-    records columns: module, group, realised, mean, sd, pit.
-    `mean` and `sd` summarise the module's claim; `pit` is the claim's CDF
-    at the realised value.
+
+def _row(d: pd.DataFrame, intervals) -> dict:
+    z = (d["realised"] - d["mean"]) / d["sd"]
+    row = {
+        "mean_z": z.mean(),
+        "mean_z2": (z ** 2).mean(),
+        "z_var": z.var(ddof=1),
+        "median_abs_z": z.abs().median(),
+        "inside_50%": d["pit"].between(0.25, 0.75).mean(),
+        "ms_ratio": ((d["realised"] - d["mean"]) ** 2).mean() / (d["sd"] ** 2).mean(),
+        "group_shared": anova_icc(z, d["group"]),
+        "implied_shared": (d["sd_group"] ** 2 / d["sd"] ** 2).mean(),
+    }
+    for level in intervals:
+        lo, hi = (1 - level) / 2, (1 + level) / 2
+        row[f"outside_{level:.0%}"] = ((d["pit"] < lo) | (d["pit"] > hi)).mean()
+    return row
+
+
+def component_table(records, intervals=(0.80, 0.95), n_boot=500, seed=0):
+    """One row per module, with group-bootstrap 90% intervals.
+
+    records columns: module, group, realised, mean, sd, sd_group, pit.
+    `mean` and `sd` summarise the module's claim; `sd_group` is the part of
+    the claimed sd that is shared within a group (0 if none); `pit` is the
+    claim's CDF at the realised value.
     """
+    rng = np.random.default_rng(seed)
     rows = []
     for module, d in records.groupby("module"):
-        z = (d["realised"] - d["mean"]) / d["sd"]
-        by_group = z.groupby(d["group"])
-        n_g = by_group.size()
-        # Equicorrelated unit-variance z: E[mean_g^2] = rho + (1 - rho) / n_g.
-        multi = n_g > 1
-        rho = ((by_group.mean()[multi] ** 2 - 1 / n_g[multi])
-               / (1 - 1 / n_g[multi])).mean()
-        row = {
-            "module": module,
-            "units": len(d),
-            "groups": d["group"].nunique(),
-            "z_var": z.var(ddof=1),
-            "median_abs_z": z.abs().median(),
-            "ms_ratio": ((d["realised"] - d["mean"]) ** 2).mean() / (d["sd"] ** 2).mean(),
-            "group_shared": rho,
-        }
-        for level in intervals:
-            lo, hi = (1 - level) / 2, (1 + level) / 2
-            row[f"outside_{level:.0%}"] = ((d["pit"] < lo) | (d["pit"] > hi)).mean()
+        groups = d["group"].unique()
+        point = _row(d, intervals)
+        by_group = {g: d[d["group"] == g] for g in groups}
+        boot = []
+        for _ in range(n_boot):
+            pick = rng.choice(groups, size=len(groups), replace=True)
+            # Relabel so a group drawn twice counts as two groups.
+            sample = pd.concat(by_group[g].assign(group=i) for i, g in enumerate(pick))
+            boot.append(_row(sample, intervals))
+        boot = pd.DataFrame(boot)
+        row = {"module": module, "units": len(d), "groups": len(groups)}
+        for key, value in point.items():
+            row[key] = value
+            row[f"{key}_lo"], row[f"{key}_hi"] = boot[key].quantile([0.05, 0.95])
         rows.append(row)
     return pd.DataFrame(rows).set_index("module")
+
+
+def cross_module_correlation(records) -> pd.DataFrame:
+    """Correlation between modules of group-mean z, over groups they share."""
+    z = (records["realised"] - records["mean"]) / records["sd"]
+    group_means = z.groupby([records["group"], records["module"]]).mean().unstack("module")
+    return group_means.corr()
 ```
 
-Tested output, on simulated records (12 groups of 200 units, NumPy seed 1): a module whose true error sd
-is 1.3 times its claim gives `z_var` 1.70 and `median_abs_z` 0.88; one at 0.7
-times gives 0.48 and 0.46; a calibrated module with a shared term of 0.5 gives
-`z_var` 0.95 and `group_shared` 0.46. The first two would cancel in a sum.
+Tested output, on simulated records (12 groups of 200 units, NumPy seed 1, 200
+bootstrap replicates):
 
-Report the table with the number of units and groups in every row. Uncertainty
-in each column should be computed with groups as the sample size when
-`group_shared` is above 0; a group bootstrap is the simplest way.
+| Module | Simulated as | `mean_z2` | `median_abs_z` | `group_shared` (90% interval) | `implied_shared` |
+|---|---|---|---|---|---|
+| a | error sd 1.3 × claim | 1.70 | 0.88 | 0.00 (0.00, 0.00) | 0 |
+| b | error sd 0.7 × claim | 0.48 | 0.46 | 0.00 (0.00, 0.00) | 0 |
+| c | shared variance 0.5, claimed correctly | 0.95 | 0.65 | 0.51 (0.26, 0.63) | 0.5 |
+| d | shared variance 0.5, missing from claim | 1.54 | 0.84 | 0.34 (0.18, 0.44) | 0 |
+
+Modules a and b would cancel in a sum. Module c is calibrated: its
+`group_shared` matches `implied_shared`. Module d shows the missing group term:
+`mean_z2` above 1 and `group_shared` above `implied_shared`.
 
 ## Pipeline SBC against per-module SBC
 
 Pipeline SBC simulates the whole generative chain from the joint prior, runs
 every module with propagated draws exactly as in production, and ranks the
-generating values of downstream quantities.
+generating values.
 
-Read it as a ladder:
+Under a cut, the downstream distribution is the cut distribution. It is not the
+Bayesian posterior of the joint model, so SBC uniformity is not guaranteed for
+downstream quantities, and uniformity does not show that nothing was lost. In
+the linear-Gaussian case the cut's ranks are uniform even though feedback is
+discarded. Upstream quantities are inferred from upstream data alone, so their
+ranks stay uniform under a cut; a departure there is a bug.
+
+Read pipeline SBC as a ladder:
 
 | Per-module SBC | Pipeline, upstream fixed at generating values | Pipeline, upstream propagated | Reading |
 |---|---|---|---|
 | Uniform | Departs | — | Interface bug: units, alignment, draw pairing |
-| Uniform | Uniform | Ends piled up | Upstream uncertainty dropped (plug-in, broken pairing) |
-| Uniform | Uniform | Mild departure | Expected cost of cutting feedback; size it against the joint model on simulated data |
-| Uniform | Uniform | Uniform | Composition preserves calibration under the assumed model |
+| Uniform | Uniform | Upstream ranks depart | Bug in the upstream module as run in the pipeline |
+| Uniform | Uniform | Downstream ranks piled at both ends | Check against the reference cut computation; plug-in means and broken pairing are the usual cause |
+| Uniform | Uniform | Uniform | No fault detected under the assumed model |
 
-Under a cut, the downstream "posterior" is the cut distribution. It is not the
-Bayesian posterior of the joint model, so its ranks need not be uniform even
-with correct code. A departure is a measurement of feedback lost by cutting,
-to compare with the joint fit where one is feasible. A large departure is a
-reason to reconsider the cut.
+Two further checks complete the picture:
+
+- **Against a reference cut computation.** On the same simulated datasets,
+  compute the cut distribution independently: Plummer's (2015)
+  multiple-imputation / two-stage nested MCMC, or an analytic cut in a
+  conjugate case. The pipeline's downstream quantiles should match it within
+  Monte Carlo error. This is the test of the propagation code.
+- **Against the joint fit.** Where a joint fit is feasible, compare the width
+  and calibration of cut and joint downstream distributions on simulated data.
+  Information lost by cutting shows as width. A large loss is a reason to
+  reconsider the cut.
 
 SBC checks computation under the assumed model. It says nothing about whether
 the model fits real data; that is the job of the predictive checks and the
@@ -225,6 +315,9 @@ state is unchanged).
 - Modrák, M., Moon, A. H., Kim, S., et al. (2025). Simulation-based
   calibration checking for Bayesian computation: the choice of test quantities
   shapes sensitivity. *Bayesian Analysis* 20, 461–488. doi:10.1214/23-BA1404.
+- Sobol', I. M. (2001). Global sensitivity indices for nonlinear mathematical
+  models and their Monte Carlo estimates. *Mathematics and Computers in
+  Simulation* 55, 271–280. doi:10.1016/S0378-4754(00)00270-6.
 - Säilynoja, T., Bürkner, P.-C. and Vehtari, A. (2022). Graphical test for
   discrete uniformity and its applications in goodness-of-fit evaluation and
   multiple sample comparison. *Statistics and Computing* 32, 32.

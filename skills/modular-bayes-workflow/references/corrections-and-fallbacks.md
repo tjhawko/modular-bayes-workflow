@@ -1,13 +1,13 @@
 # Corrections and fallbacks
 
 Both are ways a pipeline produces output that its modules do not justify. A
-correction adjusts the output to match past results. A fallback substitutes a
+correction recalibrates the composed output against past results. A fallback substitutes a
 value when an input is missing. Each hides a fault the checks should expose.
 
 ## Contents
 
 - What counts as a correction
-- Why a correction is not a fix
+- Why this skill prefers a cause to a correction
 - Rules for an interim correction
 - Replacing a correction
 - Fallbacks
@@ -15,8 +15,8 @@ value when an input is missing. Each hides a fault the checks should expose.
 
 ## What counts as a correction
 
-A correction is any quantity estimated from the composed model's past misses.
-Typical forms:
+A correction is a quantity fitted to residuals of the composed output, as
+opposed to a module's own realised quantity. Typical forms:
 
 - a scale on the composed predictive spread, fitted so backtest coverage hits
   nominal;
@@ -28,7 +28,17 @@ A measured quantity becomes a correction when it is re-estimated on composed
 residuals. The test: would the value change if a different module's error
 changed? If yes, it is a correction.
 
-## Why a correction is not a fix
+The joint group-level model's spreads and correlations are not corrections.
+They are fitted to the modules' own realised group-level deviations, each
+owned by a module.
+
+## Why this skill prefers a cause to a correction
+
+Out-of-sample recalibration of a forecast is statistically legitimate:
+conformal prediction (Vovk et al. 2005) and ensemble model output statistics
+(Gneiting et al. 2005) are established methods. This skill takes a design
+stance: in a modular model, fix the cause in the module the evidence names,
+because a recalibration of the composed output hides which module is wrong.
 
 - It absorbs every module's error at once, including errors that cancel. The
   component table stops showing them.
@@ -49,8 +59,11 @@ A correction may stand while its cause is investigated, under these rules:
    example, "composed 95% tail rate <0.xx> over <n> scored groups") and the
    suspected cause (for example, "group-level effect of module B fitted
    separately from module C's").
-3. **Measured out of sample.** Estimated per origin from earlier groups only,
-   like every other measured quantity.
+3. **Measured out of sample, with its uncertainty.** Estimated per origin from
+   earlier groups only, like every other measured quantity. A correction
+   fitted on few groups propagates its own estimation uncertainty into the
+   claim (a posterior over the scale, for example), the same as any measured
+   spread.
 4. **Tracked.** It links to an open work item for the cause.
 5. **Removable.** The register names the test that will show it can go: the
    component-table row or backtest figure that should return to calibrated
@@ -61,9 +74,11 @@ A correction may stand while its cause is investigated, under these rules:
 
 1. Read the component table. Find the module rows that depart, and their
    `var_share`.
-2. Check `group_shared`. A positive value usually means a group-level effect
-   is missing or fitted in isolation. Move it into the joint group-level model
-   (module-contract.md).
+2. Check `group_shared` against `implied_shared`. `group_shared` above the
+   implied value together with `mean_z2` above 1 means a group-level effect is
+   missing from the claim or fitted in isolation. Check the cross-module
+   correlation matrix for the module that shares it. Move the effect into the
+   joint group-level model (module-contract.md).
 3. Check for cancelling rows. Fix both modules; fixing one alone makes the
    composed result worse until the other is fixed.
 4. Prefer removing or replacing the mis-specified quantity over adding a new
@@ -128,3 +143,12 @@ A schema with placeholders (JSON once the placeholders are filled):
 Validate the manifest at the end of each run: every switch value resolved to
 the type declared (a YAML `on`/`off` read as a boolean is a known trap), every
 correction listed, every fallback counted.
+
+## Sources
+
+- Vovk, V., Gammerman, A. and Shafer, G. (2005). *Algorithmic Learning in a
+  Random World*. Springer.
+- Gneiting, T., Raftery, A. E., Westveld, A. H. and Goldman, T. (2005).
+  Calibrated probabilistic forecasting using ensemble model output statistics
+  and minimum CRPS estimation. *Monthly Weather Review* 133, 1098–1118.
+  doi:10.1175/MWR2904.1.

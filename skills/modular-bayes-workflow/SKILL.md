@@ -84,9 +84,11 @@ feedback, Plummer 2015; Jacob et al. 2017).
 2. **Prefer measured, then cited, then judgement.** A cited value carries its
    source beside it. A judgement value lives in config with its reasoning and
    a sensitivity run.
-3. **A correction is never the fix.** A scale or shift fitted to the composed
-   model's past misses is an interim correction. Name it, record what it
-   compensates for, track the cause, and replace it with a fix in the module
+3. **Prefer the cause to a correction.** A scale or shift fitted to residuals
+   of the composed output is a correction. Out-of-sample recalibration is
+   legitimate statistics; this skill treats it as interim because it hides
+   which module is wrong. Name it, record what it compensates for, propagate
+   its uncertainty, track the cause, and replace it with a fix in the module
    the evidence names.
 4. **Check modules alone, then the composition.** Run SBC and a predictive
    check per module against its own realised quantity. Build the component
@@ -95,7 +97,7 @@ feedback, Plummer 2015; Jacob et al. 2017).
    upstream draws index by index. Plug-in means understate uncertainty.
 6. **Backtests use one group per forecast origin and past-only inputs.** The
    first groups are training-only. Every input is filtered by the date it
-   became available.
+   became available. Measured spreads carry their estimation uncertainty.
 7. **Backtests set a floor.** The model must not be overconfident. Report the
    core and the tails separately. Do not tune parameters to backtest scores.
 8. **Missing inputs raise.** Avoid fallbacks. Where one is unavoidable, it
@@ -136,8 +138,8 @@ passed. Say so plainly when it has not.
 | A module is ready to compose | Contract declared; every quantity has a basis and, for cited values, a source |
 | A module's posterior is usable | Computation diagnostics pass (see thresholds below) |
 | A module is calibrated | Module SBC ranks lie within a simultaneous ECDF band, and the module's claim passes its own predictive check on held-out groups |
-| The composition is calibrated | Pipeline SBC compared with per-module SBC; component table reviewed for cancelling errors |
-| A forecast is reportable | Temporal backtest with past-only inputs; tail rates not above nominal beyond sampling error, with groups as the effective sample size |
+| The composition is correct | Pipeline SBC compared with per-module SBC; downstream draws match a reference cut computation; component table reviewed for cancelling and shared errors |
+| A forecast is reportable | Temporal backtest with past-only inputs; tail rates not above nominal beyond sampling error, each reported with its effective sample size and minimum detectable rate |
 | A correction is acceptable for now | Register row naming what it compensates for, the suspected cause, and the test that will show it can be removed |
 | A run is valid | Run manifest shows every fallback that fired; none fired unrecorded |
 
@@ -150,13 +152,16 @@ Thresholds and their sources:
   Säilynoja et al. (2022) at the stated level (95% by convention). Pointwise
   bands overstate departures across many ranks.
 - **Tail rates.** Compare the rate outside a central interval with its nominal
-  rate using a binomial interval. Use the number of groups as the sample size
-  when errors share a group-level term (see modular-checks.md); unit counts
-  overstate precision.
-- **Core.** Median |z| is 0.674 for a calibrated Gaussian claim (the standard
+  rate using an exact binomial test on the effective sample size
+  N / (1 + (n − 1)·ρ*), where ρ* is the within-group correlation of the tail
+  indicator. Report the minimum detectable rate beside each result; with few
+  groups a pass is weak evidence (temporal-backtests.md).
+- **Core.** The share of PITs inside the central 50% interval is 0.50 for any
+  calibrated claim. For a Gaussian claim, median |z| is 0.674 (the standard
   normal upper quartile). Larger means a core too narrow.
-- **Variance of z.** Under calibration its sampling SE is about √(2/(n−1)) for
-  Gaussian z, with n the effective sample size.
+- **Variance of z.** Under calibration its sampling SE is about
+  √(2/(n−1) + κ/n), with κ the excess kurtosis of z (0 for Gaussian z) and n
+  the effective sample size.
 
 State any other threshold with its source, or with the calculation behind it.
 
