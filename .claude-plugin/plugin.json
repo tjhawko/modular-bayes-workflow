@@ -7,8 +7,20 @@
   },
   "license": "MIT",
   "keywords": [
-    "bayesian", "modular-bayes", "cutting-feedback", "simulation",
-    "calibration", "sbc", "backtesting", "pymc", "numpyro", "workflow"
+    "bayesian",
+    "modular-bayes",
+    "cutting-feedback",
+    "simulation",
+    "calibration",
+    "sbc",
+    "backtesting",
+    "pymc",
+    "numpyro",
+    "workflow"
   ],
-  "skills": ["./skills/"]
+  "skills": [
+    "./skills/"
+  ],
+  "repository": "https://github.com/tjhawko/modular-bayes-workflow",
+  "homepage": "https://github.com/tjhawko/modular-bayes-workflow"
 }
