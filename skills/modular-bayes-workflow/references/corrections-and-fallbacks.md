@@ -46,7 +46,7 @@ A correction may stand while its cause is investigated, under these rules:
 1. **Named.** It has its own config key and register row with basis
    `correction`. It never hides inside a module's measured parameter.
 2. **States what it compensates for.** The register row names the symptom (for
-   example, "composed 95% tail rate 0.11 over 8 scored groups") and the
+   example, "composed 95% tail rate <0.xx> over <n> scored groups") and the
    suspected cause (for example, "group-level effect of module B fitted
    separately from module C's").
 3. **Measured out of sample.** Estimated per origin from earlier groups only,
@@ -108,17 +108,19 @@ input):
 
 Each run writes a manifest beside its outputs. A run without one is invalid.
 
-```json
+A schema with placeholders (JSON once the placeholders are filled):
+
+```text
 {
-  "run_id": "2026-03-14T09:30:00Z-a1b2c3",
+  "run_id": "<timestamp>-<short-hash>",
   "code_version": "git commit hash",
   "config_hash": "sha256 of the resolved config",
-  "origin": "2026-03-14",
-  "inputs": [{"name": "input_a", "vintage": "2026-03-13", "rows": 1840}],
-  "seeds": {"root": 20260314},
-  "draws": {"module_a": 4000, "module_b": 4000, "imputations": 20},
-  "corrections_active": [{"name": "composed_scale", "value": 1.12}],
-  "fallbacks_fired": [{"name": "spread_default", "count": 3, "units": ["u17", "u42", "u88"]}],
+  "origin": "<YYYY-MM-DD>",
+  "inputs": [{"name": "input_a", "vintage": "<YYYY-MM-DD>", "rows": <n>}],
+  "seeds": {"root": <seed>},
+  "draws": {"module_a": <n>, "module_b": <n>, "imputations": <M>},
+  "corrections_active": [{"name": "composed_scale", "value": <x.xx>}],
+  "fallbacks_fired": [{"name": "spread_default", "count": <n>, "units": ["<unit_id>", "..."]}],
   "switches": {"joint_group_effects": true}
 }
 ```

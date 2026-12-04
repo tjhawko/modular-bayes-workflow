@@ -64,6 +64,9 @@ cp -r modular-bayes-workflow/skills/modular-bayes-workflow ~/.claude/skills/
 The plugin has no hooks, scripts or network access. It is Markdown read by the
 agent.
 
+Code snippets and worked examples are illustrative unless marked tested.
+Placeholders such as `<0.xx>` stand in for project figures.
+
 ## Layout
 
 ```

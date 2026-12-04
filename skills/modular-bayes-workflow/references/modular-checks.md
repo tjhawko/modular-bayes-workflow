@@ -103,6 +103,8 @@ for every other column is close to the number of groups.
 their per-unit mean. Then share_m = 1 − Var_frozen / Var_full for the composed
 output. Shares need not sum to 1 when modules interact.
 
+Tested: this function was run on simulated records (output below).
+
 ```python
 import numpy as np
 import pandas as pd
@@ -140,7 +142,7 @@ def component_table(records: pd.DataFrame, intervals=(0.80, 0.95)) -> pd.DataFra
     return pd.DataFrame(rows).set_index("module")
 ```
 
-On simulated records with 12 groups of 200 units, a module whose true error sd
+Tested output, on simulated records (12 groups of 200 units, NumPy seed 1): a module whose true error sd
 is 1.3 times its claim gives `z_var` 1.70 and `median_abs_z` 0.88; one at 0.7
 times gives 0.48 and 0.46; a calibrated module with a shared term of 0.5 gives
 `z_var` 0.95 and `group_shared` 0.46. The first two would cancel in a sum.

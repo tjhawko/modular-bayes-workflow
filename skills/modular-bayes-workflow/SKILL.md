@@ -52,6 +52,9 @@ Without those skills, read Gelman et al. (2020) for the same ground.
 | A fitted scale or shift on the composed output; missing inputs | [Corrections and fallbacks](references/corrections-and-fallbacks.md) |
 | Assumptions register, run manifest, workflow log | [Documentation](references/documentation.md) |
 
+Code snippets in the references are illustrative unless marked tested.
+Values in angle brackets (`<0.xx>`, `<n>`) are placeholders.
+
 ## Design principle: joint for the shared group-level effects, modular for the process
 
 Several modules often carry an effect shared by every unit in a group (one

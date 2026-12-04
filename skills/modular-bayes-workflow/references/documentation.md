@@ -91,10 +91,10 @@ Adapted from the log in bayes-workflow-r. Keep `workflow-log.md` in the
 project root. One dated entry per pass round the loop, three lines:
 
 ```markdown
-## 2026-03-14: module B, group-level effect moved into the joint model
-Component table before: B z_var 1.41, group_shared 0.38 over 9 scored groups.
-After: z_var 1.06, group_shared 0.04; composed 95% tail rate 0.06 (was 0.11).
-Removed correction composed_scale. Next: module C's core is wide (median |z| 0.52).
+## <YYYY-MM-DD>: module B, group-level effect moved into the joint model
+Component table before: B z_var <0.xx>, group_shared <0.xx> over <n> scored groups.
+After: z_var <0.xx>, group_shared <0.xx>; composed 95% tail rate <0.xx> (was <0.xx>).
+Removed correction composed_scale. Next: module C's core is wide (median |z| <0.xx>).
 ```
 
 Each entry records:
