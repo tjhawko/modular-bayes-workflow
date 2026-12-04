@@ -1,6 +1,7 @@
 # modular-bayes-workflow
 
-An agent skill for Bayesian models built as separately fitted modules and
+An agent skill for **Python** Bayesian models, built around **PyMC** and
+ArviZ (numpyro and plain NumPy simulators also fit), for models built as separately fitted modules and
 composed by simulation (modular Bayes, cutting feedback). It covers what
 generic Bayesian workflow guidance leaves out for that structure:
 
@@ -26,7 +27,10 @@ generic Bayesian workflow guidance leaves out for that structure:
 - **Documentation.** An assumptions register generated from code, a run
   manifest, and a workflow log.
 
-The skill applies to PyMC, numpyro and plain NumPy simulators alike.
+Code examples are Python (NumPy, pandas, SciPy, ArviZ); fitted modules are
+assumed to be PyMC, with numpyro and NumPy estimators covered by the same
+contract. The workflow itself carries over to Stan or other languages, but
+the examples and tool pointers do not.
 
 ## Relation to the PyMC Labs skills
 
