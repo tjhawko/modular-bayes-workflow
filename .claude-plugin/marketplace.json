@@ -1,0 +1,27 @@
+{
+  "name": "modular-bayes-workflow",
+  "owner": {
+    "name": "tjhawko"
+  },
+  "metadata": {
+    "description": "Agent skill for modular Bayesian models composed by simulation. Complements the PyMC Labs skills."
+  },
+  "plugins": [
+    {
+      "name": "modular-bayes-workflow",
+      "version": "0.1.0",
+      "source": "./",
+      "description": "Module contract, modular calibration checks, temporal backtests over few groups, corrections and fallbacks, and a generated assumptions register for Bayesian models composed by simulation.",
+      "author": {
+        "name": "tjhawko"
+      },
+      "license": "MIT",
+      "keywords": [
+        "bayesian", "modular-bayes", "cutting-feedback", "simulation",
+        "calibration", "sbc", "backtesting"
+      ],
+      "category": "data-science",
+      "strict": true
+    }
+  ]
+}

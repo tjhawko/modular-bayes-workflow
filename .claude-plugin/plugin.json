@@ -1,0 +1,14 @@
+{
+  "name": "modular-bayes-workflow",
+  "version": "0.1.0",
+  "description": "Workflow for Bayesian models built as separately fitted modules composed by simulation: a module contract with a basis for every quantity, joint group-level effects under a modular process, draw propagation and cutting feedback, per-module SBC and a component calibration table before end-to-end checks, temporal backtests over few groups, no corrections or silent fallbacks, and an assumptions register generated from code.",
+  "author": {
+    "name": "tjhawko"
+  },
+  "license": "MIT",
+  "keywords": [
+    "bayesian", "modular-bayes", "cutting-feedback", "simulation",
+    "calibration", "sbc", "backtesting", "pymc", "numpyro", "workflow"
+  ],
+  "skills": ["./skills/"]
+}
