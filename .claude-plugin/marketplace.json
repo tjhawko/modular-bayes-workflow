@@ -4,14 +4,14 @@
     "name": "tjhawko"
   },
   "metadata": {
-    "description": "Agent skill for modular Bayesian models composed by simulation. Complements the PyMC Labs skills."
+    "description": "Agent skill for Python (PyMC) modular Bayesian models composed by simulation. Complements the PyMC Labs skills."
   },
   "plugins": [
     {
       "name": "modular-bayes-workflow",
       "version": "0.1.0",
       "source": "./",
-      "description": "Module contract, modular calibration checks, temporal backtests over few groups, corrections and fallbacks, and a generated assumptions register for Bayesian models composed by simulation.",
+      "description": "Module contract, modular calibration checks, temporal backtests over few groups, corrections and fallbacks, and a generated assumptions register for Python (PyMC) Bayesian models composed by simulation.",
       "author": {
         "name": "tjhawko"
       },

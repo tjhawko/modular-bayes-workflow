@@ -1,7 +1,7 @@
 ---
 name: modular-bayes-workflow
 description: >-
-  Build, check and document Bayesian models made of separately fitted modules
+  Build, check and document Python Bayesian models (PyMC, ArviZ) made of separately fitted modules
   composed by simulation (modular Bayes, cutting feedback). Use when a forecast
   or estimate comes from a pipeline of sub-models whose draws feed one another;
   when deciding what to fit jointly and what to keep modular; when propagating
@@ -9,7 +9,8 @@ description: >-
   of a multi-part model, module by module and then composed; when running
   temporal backtests over few groups or events; when a scale or shift fitted to
   past misses is proposed; or when writing an assumptions register for a
-  simulation pipeline. Applies to PyMC, numpyro and plain NumPy simulators.
+  simulation pipeline. Python: PyMC first, also numpyro and plain NumPy
+  simulators.
 license: MIT
 metadata:
   version: "0.1.0"
